@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ethical CS - Terminal Deck</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Base Omnitrix Theme */
+            --accent: #39ff14;
+            --bg: #070a07;
+            --text: #e0e0e0;
+        }
+
+        /* Case Study Theme Overrides */
+        .theme-amazon {
+            --accent: #e5ff00;
+        }
+
+        .theme-steam {
+            --accent: #00e5ff;
+        }
+
+        .theme-cambridge {
+            --accent: #ff4500;
+        }
+
+        .theme-notpetya {
+            --accent: #ff003c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        /* Scanline & Vignette Overlay */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 3px 100%;
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.9);
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Persistent HUD Elements */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 90;
+        }
+
+        .hud-text {
+            position: absolute;
+            color: var(--accent);
+            font-size: 0.8rem;
+            opacity: 0.6;
+        }
+
+        .hud-tl {
+            top: 20px;
+            left: 30px;
+        }
+
+        .hud-bl {
+            bottom: 20px;
+            left: 30px;
+        }
+
+        /* Omnitrix Logo */
+        .omnitrix-container {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 3px solid var(--accent);
+            overflow: hidden;
+            box-shadow: 0 0 15px var(--accent);
+            animation: pulseGlow 3s infinite alternate;
+        }
+
+        .omnitrix-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        @keyframes pulseGlow {
+            100% {
+                box-shadow: 0 0 30px var(--accent);
+            }
+        }
+
+        /* Slide Container */
+        #deck {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 5rem;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: all;
+        }
+
+        /* UI Borders */
+        .ui-corner {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--accent);
+            transition: border-color 0.5s;
+        }
+
+        .tl {
+            top: 30px;
+            left: 30px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .tr {
+            top: 30px;
+            right: 30px;
+            border-left: none;
+            border-bottom: none;
+        }
+
+        .bl {
+            bottom: 30px;
+            left: 30px;
+            border-right: none;
+            border-top: none;
+        }
+
+        .br {
+            bottom: 30px;
+            right: 30px;
+            border-left: none;
+            border-top: none;
+        }
+
+        /* Typography */
+        h1 {
+            font-size: 4rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 15px var(--accent);
+            transition: color 0.5s, text-shadow 0.5s;
+        }
+
+        .title-glitch {
+            font-size: 5rem;
+        }
+
+        h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #fff;
+        }
+
+        p,
+        li {
+            font-size: 1.4rem;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .highlight {
+            color: var(--accent);
+            font-weight: bold;
+            background: rgba(57, 255, 20, 0.1);
+            padding: 0 10px;
+            border-left: 4px solid var(--accent);
+            transition: all 0.5s;
+        }
+
+        /* Buttons */
+        .menu-options {
+            margin-top: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-items: center;
+            z-index: 10;
+        }
+
+        button,
+        .card.interactable {
+            background: rgba(0, 0, 0, 0.8);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 1rem 2rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button {
+            width: 450px;
+            text-align: left;
+        }
+
+        button:hover,
+        .card.interactable:hover {
+            background: var(--accent);
+            color: #000;
+            box-shadow: 0 0 20px var(--accent);
+            transform: scale(1.02);
+        }
+
+        /* Layouts */
+        .layout-split {
+            display: flex;
+            align-items: center;
+            gap: 4rem;
+            height: 100%;
+            z-index: 10;
+        }
+
+        .content {
+            flex: 1;
+        }
+
+        /* Visual adjustments */
+        .visual {
+            flex: 1;
+            position: relative;
+            height: 75%;
+            border: 2px solid var(--accent);
+            background: #000;
+            transition: border-color 0.5s;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .visual img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            z-index: 2;
+            opacity: 0.9;
+        }
+
+        /* Themed glow backgrounds */
+        .theme-amazon .visual {
+            box-shadow: inset 0 0 100px rgba(229, 255, 0, 0.1);
+        }
+
+        .theme-steam .visual {
+            box-shadow: inset 0 0 100px rgba(0, 229, 255, 0.1);
+        }
+
+        .theme-cambridge .visual {
+            box-shadow: inset 0 0 100px rgba(255, 69, 0, 0.1);
+        }
+
+        .theme-notpetya .visual {
+            box-shadow: inset 0 0 100px rgba(255, 0, 60, 0.1);
+        }
+
+        /* Hacker Scanline overlay */
+        .visual::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.4) 3px, rgba(0, 0, 0, 0.4) 3px);
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .overlay-box {
+            position: absolute;
+            bottom: 20px;
+            right: -20px;
+            background: var(--accent);
+            color: #000;
+            padding: 1rem;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: -5px 5px 0px rgba(0, 0, 0, 0.8);
+            z-index: 5;
+            transition: background 0.5s;
+        }
+
+        /* Lists & Grids */
+        ul.hacker-list {
+            list-style: none;
+        }
+
+        ul.hacker-list li::before {
+            content: "> ";
+            color: var(--accent);
+            transition: color 0.5s;
+            font-weight: bold;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            z-index: 10;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            z-index: 10;
+        }
+
+        .card {
+            border: 1px solid var(--accent);
+            padding: 2rem;
+            background: rgba(0, 20, 0, 0.4);
+            text-align: center;
+        }
+
+        .card h3 {
+            color: var(--accent);
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            transition: color 0.5s;
+        }
+
+        .interactable {
+            border-style: dashed;
+        }
+
+        /* Loading Screen */
+        .terminal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+        }
+
+        .blink {
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .level-title {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            letter-spacing: 4px;
+            margin-bottom: 0.5rem;
+            color: var(--accent);
+            transition: color 0.5s;
+        }
+
+        /* Credits Section */
+        .credits-box {
+            border: 1px dashed var(--accent);
+            padding: 2rem;
+            margin-top: 2rem;
+            background: rgba(0, 0, 0, 0.5);
+            text-align: left;
+            display: inline-block;
+            cursor: default;
+        }
+
+        .credits-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            list-style: none;
+            margin-top: 1rem;
+        }
+
+        .credits-list li {
+            font-size: 1.2rem;
+            color: #fff;
+            margin: 0;
+        }
+
+        .credits-list li::before {
+            content: "• ";
+            color: var(--accent);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="scanlines"></div>
+
+    <div id="hud">
+        <div class="ui-corner tl"></div>
+        <div class="ui-corner tr"></div>
+        <div class="ui-corner bl"></div>
+        <div class="ui-corner br"></div>
+        <div class="hud-text hud-tl">SYS.MEM: 64TB [ALLOCATED]<br>NET: SECURE</div>
+        <div class="hud-text hud-bl">AUDIO_FEEDBACK: ENABLED<br>AWAITING_INPUT...</div>
+
+        <div class="omnitrix-container">
+            <img src="omnitrix.jpg" alt="Omnitrix Core">
+        </div>
+    </div>
+
+    <div id="deck">
+
+        <div class="slide active theme-base" id="slide-0">
+            <div style="text-align: center; z-index: 10;">
+                <h2 class="level-title">OMNITRIX_OS // V.3.2.0</h2>
+                <h1 class="title-glitch">ETHICAL COMPUTER SCIENCE</h1>
+                <p>SYSTEM BOOT... OK. AWAITING USER INPUT.</p>
+                <div class="menu-options">
+                    <button class="snd-hover" onclick="goToSlide(1)">[ INITIATE CORE CONCEPTS ]</button>
+                    <button class="snd-hover" onclick="goToSlide(10)">[ DAILY LIFE MODULE ]</button>
+                    <button class="snd-hover" onclick="goToSlide(13)">[ SYSTEM SHUTDOWN ]</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide theme-base">
+            <h2 class="level-title">MODULE 01 // SELECT A SECTOR TO INVESTIGATE</h2>
+            <h1>FOUR CORE CONCEPTS</h1>
+            <div class="grid-4" style="margin-top: 3rem;">
+                <div class="card interactable snd-hover" onclick="goToSlide(2)">
+                    <h3>[E] ETHICS</h3>
+                    <p>Right vs wrong.<br>Protecting rights & privacy.</p>
+                    <p style="color: var(--accent); margin-top: 1rem; font-size: 1rem;">> LAUNCH AMAZON CASE</p>
+                </div>
+                <div class="card interactable snd-hover" onclick="goToSlide(4)">
+                    <h3>[D] DEONTOLOGY</h3>
+                    <p>Duty over gain.<br>Following rules strictly.</p>
+                    <p style="color: var(--accent); margin-top: 1rem; font-size: 1rem;">> LAUNCH STEAM CASE</p>
+                </div>
+                <div class="card interactable snd-hover" onclick="goToSlide(6)">
+                    <h3>[C] CORRUPTION</h3>
+                    <p>Abuse of trust.<br>Distortion of power.</p>
+                    <p style="color: var(--accent); margin-top: 1rem; font-size: 1rem;">> LAUNCH CAMBRIDGE CASE</p>
+                </div>
+                <div class="card interactable snd-hover" onclick="goToSlide(8)">
+                    <h3>[H] HARM</h3>
+                    <p>Real damage.<br>Breaches & attacks.</p>
+                    <p style="color: var(--accent); margin-top: 1rem; font-size: 1rem;">> LAUNCH NOTPETYA CASE</p>
+                </div>
+            </div>
+            <button class="snd-hover" style="margin-top: 3rem; width: 300px; font-size: 1.2rem;"
+                onclick="goToSlide(10)">
+                < CONTINUE TO DAILY LIFE</button>
+        </div>
+
+        <div class="slide loading-slide theme-amazon">
+            <div class="terminal">
+                <p>> SECTOR: ETHICS...</p>
+                <p>> TARGET: AMAZON_HIRING_ALGORITHM...</p>
+                <p>> BYPASSING SECURITY...</p>
+                <p class="blink">_</p>
+            </div>
+        </div>
+
+        <div class="slide theme-amazon">
+            <div class="layout-split">
+                <div class="content">
+                    <h2 class="level-title">LEVEL 01 // AMAZON_CORP</h2>
+                    <h1>AI BIAS DETECTED</h1>
+                    <ul class="hacker-list">
+                        <li>Archive: 2014 – 2018</li>
+                        <li>Trained entirely on male-dominated CVs</li>
+                        <li>Algorithm flagged "Women" as a negative metric</li>
+                        <li>Tool scrapped in 2018, damage completed.</li>
+                    </ul>
+                    <br>
+                    <h2 class="highlight">LEGAL ≠ ETHICAL</h2>
+                    <p>Deleting the tool was a moral act.</p>
+                    <br>
+                    <button class="snd-hover" style="font-size: 1rem; width: auto; padding: 0.5rem 1rem;"
+                        onclick="goToSlide(1)">
+                        < RETURN TO CONCEPTS</button>
+                </div>
+                <div class="visual">
+                    <img src="Amazon.png" alt="Amazon Logo">
+                    <div class="overlay-box">100% TOP CVs = MALE</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide loading-slide theme-steam">
+            <div class="terminal">
+                <p>> SECTOR: DEONTOLOGY...</p>
+                <p>> ENTERING GAMING ECOSYSTEM...</p>
+                <p>> TARGET: VALVE_CORP...</p>
+                <p class="blink">_</p>
+            </div>
+        </div>
+
+        <div class="slide theme-steam">
+            <div class="layout-split">
+                <div class="content">
+                    <h2 class="level-title">LEVEL 02 // VALVE_CORPORATION</h2>
+                    <h1>STEAM POWERED DEONTOLOGY</h1>
+                    <ul class="hacker-list">
+                        <li>Subject: Valve Corp (Steam)</li>
+                        <li>Zero ads allowed in paid games</li>
+                        <li>Strict AI-content labeling mandatory</li>
+                        <li>No-questions refunds (<2h playtime / 14 days)</li>
+                    </ul>
+                    <br>
+                    <h2 class="highlight">ETHICS = DOMINANCE</h2>
+                    <p>Duty-based ethics built a 75% market share.</p>
+                    <br>
+                    <button class="snd-hover" style="font-size: 1rem; width: auto; padding: 0.5rem 1rem;"
+                        onclick="goToSlide(1)">
+                        < RETURN TO CONCEPTS</button>
+                </div>
+                <div class="visual">
+                    <img src="Steam.png" alt="Steam Logo">
+                    <div class="overlay-box">MARKET DOMINANCE: 75%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide loading-slide theme-cambridge">
+            <div class="terminal">
+                <p>> SECTOR: CORRUPTION...</p>
+                <p>> TARGET: META / CAMBRIDGE_ANALYTICA...</p>
+                <p class="blink">_</p>
+            </div>
+        </div>
+
+        <div class="slide theme-cambridge">
+            <div class="layout-split">
+                <div class="content">
+                    <h2 class="level-title">LEVEL 03 // META_DATA_BROKERS</h2>
+                    <h1>CORRUPTION OF TRUST</h1>
+                    <ul class="hacker-list">
+                        <li>80M+ profiles harvested via a single "quiz app"</li>
+                        <li>Data weaponized for political psych profiles</li>
+                        <li>Platform leadership looked the other way</li>
+                        <li>Result: $725M settlement.</li>
+                    </ul>
+                    <br>
+                    <h2 class="highlight">0 EXECUTIVES JAILED</h2>
+                    <p>Corruption without accountability.</p>
+                    <br>
+                    <button class="snd-hover" style="font-size: 1rem; width: auto; padding: 0.5rem 1rem;"
+                        onclick="goToSlide(1)">
+                        < RETURN TO CONCEPTS</button>
+                </div>
+                <div class="visual">
+                    <img src="CampBridge Analytica.png" alt="Cambridge Analytica Logo">
+                    <div class="overlay-box">PROFILES COMPROMISED: 80,000,000+</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide loading-slide theme-notpetya">
+            <div class="terminal">
+                <p style="color: red;">> ⚠ SECTOR: HARM ⚠</p>
+                <p>> TARGET: NOTPETYA_WIPER...</p>
+                <p class="blink">_</p>
+            </div>
+        </div>
+
+        <div class="slide theme-notpetya">
+            <div class="layout-split">
+                <div class="content">
+                    <h2 class="level-title">LEVEL 04 // SANDWORM_GROUP</h2>
+                    <h1>PURE SYSTEM DESTRUCTION</h1>
+                    <ul class="hacker-list">
+                        <li>Not ransomware. A pure wiper.</li>
+                        <li>Deployed via poisoned tax software</li>
+                        <li>Zero financial motive. Purely destructive.</li>
+                        <li>Maersk Logistics: 45,000 PCs rebuilt.</li>
+                    </ul>
+                    <br>
+                    <h2 class="highlight">$10B IN GLOBAL DAMAGES</h2>
+                    <p>Harm in the digital world equals physical harm.</p>
+                    <br>
+                    <button class="snd-hover" style="font-size: 1rem; width: auto; padding: 0.5rem 1rem;"
+                        onclick="goToSlide(1)">
+                        < RETURN TO CONCEPTS</button>
+                </div>
+                <div class="visual">
+                    <img src="NotPetya.jpg" alt="NotPetya Graphic">
+                    <div class="overlay-box" style="background: red; color: white;">NO DECRYPTION POSSIBLE</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide theme-base">
+            <h2 class="level-title">MODULE 06 // USER_ENVIRONMENT</h2>
+            <h1>DAILY LIFE IMPACTS</h1>
+            <div class="grid-3" style="margin-top: 3rem;">
+                <div class="card">
+                    <h3>DATA AWARENESS</h3>
+                    <p>You accept T&Cs blindly.</p>
+                    <p class="highlight">They protect corporations, not you.</p>
+                </div>
+                <div class="card">
+                    <h3>ONLINE BEHAVIOR</h3>
+                    <p>Anonymity ≠ Immunity.</p>
+                    <p class="highlight">Misinformation harms real human beings.</p>
+                </div>
+                <div class="card">
+                    <h3>SCREEN TIME</h3>
+                    <p>Short-form dopamine loops.</p>
+                    <p class="highlight">Algorithms actively rewire your brain.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide theme-base">
+            <div class="layout-split">
+                <div class="content">
+                    <h2 class="level-title">MODULE 07 // PATCH_NOTES_V1</h2>
+                    <h1>RECOMMENDATIONS I</h1>
+                    <br>
+                    <h2>[01] KNOW YOUR DATA</h2>
+                    <ul class="hacker-list">
+                        <li>Stop blind-signing T&Cs.</li>
+                        <li>Guard your metadata like currency.</li>
+                    </ul>
+                    <br><br>
+                    <h2>[02] BEHAVE ONLINE</h2>
+                    <ul class="hacker-list">
+                        <li>Wrong offline = wrong online.</li>
+                        <li>Stop hiding behind anonymous avatars.</li>
+                    </ul>
+                </div>
+                <div class="visual">
+                    <img src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=80"
+                        alt="Hacker Terminal">
+                    <div class="overlay-box">UPDATE PROTOCOLS</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide theme-base">
+            <div class="layout-split">
+                <div class="visual">
+                    <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=80"
+                        alt="Cyber Neon">
+                    <div class="overlay-box">OVERRIDE ALGORITHMS</div>
+                </div>
+                <div class="content" style="padding-left: 2rem;">
+                    <h2 class="level-title">MODULE 07 // PATCH_NOTES_V2</h2>
+                    <h1>RECOMMENDATIONS II</h1>
+                    <br>
+                    <h2>[03] MANAGE SCREEN TIME</h2>
+                    <ul class="hacker-list">
+                        <li>Set hard limits.</li>
+                        <li>Algorithms are engineered to trap eyes.</li>
+                    </ul>
+                    <br><br>
+                    <h2>[04] USE TECH TO GROW</h2>
+                    <ul class="hacker-list">
+                        <li>The internet is vast.</li>
+                        <li>Build skills, do not just consume.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide theme-base">
+            <div style="text-align: center; margin-top: 5%;">
+                <h2 class="level-title">MODULE 08 // END_OF_LINE</h2>
+                <h1 style="font-size: 4.5rem;">SYSTEM OFFLINE</h1>
+                <p style="font-size: 1.8rem; margin-top: 1rem;">Technology is no longer a tool.</p>
+                <p style="font-size: 1.8rem;" class="highlight">It is infrastructure.</p>
+                <br>
+                <h2
+                    style="color: red; border: 2px solid red; display: inline-block; padding: 1rem 2rem; margin-bottom: 2rem;">
+                    ETHICS IN CS IS URGENT.</h2>
+
+                <br>
+                <div class="credits-box">
+                    <p style="color: var(--accent); font-weight: bold; font-size: 1.4rem;">> SYSTEM ARCHITECTS:</p>
+                    <ul class="credits-list">
+                        <li>Taibi Bouzid</li>
+                        <li>Ouar Mohamed Riad</li>
+                        <li>Merad Mohamed Amine</li>
+                        <li>Oussama Issad</li>
+                        <li>Ramdan Abdelghani</li>
+                    </ul>
+                    <p style="margin-top: 1.5rem; font-weight: bold; font-size: 1.4rem;">> THANK_YOU.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'hover') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } else if (type === 'click') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            }
+        }
+
+        document.addEventListener('click', initAudio, { once: true });
+
+        document.querySelectorAll('.snd-hover').forEach(el => {
+            el.addEventListener('mouseenter', () => playSound('hover'));
+            el.addEventListener('click', () => { initAudio(); playSound('click'); });
+        });
+
+        const slides = document.querySelectorAll('.slide');
+        let currentSlide = 0;
+        let isTransitioning = false;
+
+        function goToSlide(index) {
+            if (isTransitioning || index < 0 || index >= slides.length) return;
+            isTransitioning = true;
+
+            slides.forEach(s => s.classList.remove('active'));
+            slides[index].classList.add('active');
+            currentSlide = index;
+
+            if (slides[index].classList.contains('loading-slide')) {
+                setTimeout(() => {
+                    isTransitioning = false;
+                    goToSlide(index + 1);
+                }, 1500);
+            } else {
+                setTimeout(() => { isTransitioning = false; }, 500);
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            initAudio();
+            if (e.target.closest('button') || e.target.closest('.interactable') || e.target.closest('.credits-box')) {
+                return;
+            }
+            if (!isTransitioning && currentSlide + 1 < slides.length) {
+                goToSlide(currentSlide + 1);
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            initAudio();
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                if (!isTransitioning && currentSlide + 1 < slides.length) {
+                    goToSlide(currentSlide + 1);
+                }
+            } else if (e.key === 'ArrowLeft') {
+                if (!isTransitioning && currentSlide - 1 >= 0) {
+                    if (slides[currentSlide - 1].classList.contains('loading-slide')) {
+                        goToSlide(currentSlide - 2);
+                    } else {
+                        goToSlide(currentSlide - 1);
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>
